@@ -1,0 +1,73 @@
+diff --git a/modules/juce_gui_basics/native/juce_DragAndDrop_linux.cpp b/modules/juce_gui_basics/native/juce_DragAndDrop_linux.cpp
+index 6eb0e12a33..b64aa6c6f8 100644
+--- a/modules/juce_gui_basics/native/juce_DragAndDrop_linux.cpp
++++ b/modules/juce_gui_basics/native/juce_DragAndDrop_linux.cpp
+@@ -181,7 +181,7 @@ public:
+             dragInfo.position = dropPos;
+ 
+             if (dragInfo.isEmpty())
+-                updateDraggedFileList (clientMsg, (::Window) peer->getNativeHandle());
++                updateDraggedFileList ((::Time) clientMsg.data.l[3], (::Window) peer->getNativeHandle());
+ 
+             if (! dragInfo.isEmpty())
+                 peer->handleDragMove (dragInfo);
+@@ -194,7 +194,7 @@ public:
+         {
+             // no data, transaction finished in handleDragAndDropSelection()
+             finishAfterDropDataReceived = true;
+-            updateDraggedFileList (clientMsg, (::Window) peer->getNativeHandle());
++            updateDraggedFileList ((::Time) clientMsg.data.l[2], (::Window) peer->getNativeHandle());
+         }
+         else
+         {
+@@ -210,7 +210,9 @@ public:
+         dragAndDropCurrentMimeType = 0;
+         auto dndCurrentVersion = (static_cast<unsigned long> (clientMsg.data.l[1]) & 0xff000000) >> 24;
+ 
+-        if (dndCurrentVersion < 3 || dndCurrentVersion > XWindowSystemUtilities::Atoms::DndVersion)
++        // A source newer than us is fine: XDND is backwards compatible, and mutter's
++        // Wayland->X11 bridge always announces version 5 regardless of XdndAware.
++        if (dndCurrentVersion < 3)
+         {
+             dragAndDropSourceWindow = 0;
+             return;
+@@ -262,12 +264,16 @@ public:
+             }
+         }
+ 
+-        for (int i = 0; i < srcMimeTypeAtomList.size() && dragAndDropCurrentMimeType == 0; ++i)
+-            for (int j = 0; j < numElementsInArray (atoms.allowedMimeTypes); ++j)
+-                if (srcMimeTypeAtomList[i] == atoms.allowedMimeTypes[j])
+-                    dragAndDropCurrentMimeType = atoms.allowedMimeTypes[j];
++        // Pick by our preference, not the source's order: a file manager offers the
++        // same drag as text/uri-list and as plain text, and taking the text would
++        // deliver a text drop instead of files.
++        for (int j = numElementsInArray (atoms.allowedMimeTypes); --j >= 0 && dragAndDropCurrentMimeType == 0;)
++            if (srcMimeTypeAtomList.contains (atoms.allowedMimeTypes[j]))
++                dragAndDropCurrentMimeType = atoms.allowedMimeTypes[j];
+ 
+-        handleDragAndDropPosition (clientMsg, peer);
++        // XdndEnter carries no position or timestamp (its l[2..4] are type atoms);
++        // the source follows up with XdndPosition, which is handled on its own.
++        juce::ignoreUnused (peer);
+     }
+ 
+     void handleDragAndDropExit()
+@@ -500,7 +506,7 @@ private:
+         sendDragAndDropMessage (msg);
+     }
+ 
+-    void updateDraggedFileList (const XClientMessageEvent& clientMsg, ::Window requestor)
++    void updateDraggedFileList (::Time time, ::Window requestor)
+     {
+         jassert (dragInfo.isEmpty());
+ 
+@@ -511,7 +517,7 @@ private:
+             XWindowSystemUtilities::ScopedXLock xLock;
+             X11Symbols::getInstance()->xConvertSelection (display, getAtoms().XdndSelection, dragAndDropCurrentMimeType,
+                                                           XWindowSystemUtilities::Atoms::getCreating (display, "JXSelectionWindowProperty"),
+-                                                          requestor, (::Time) clientMsg.data.l[2]);
++                                                          requestor, time);
+         }
+     }
+ 
