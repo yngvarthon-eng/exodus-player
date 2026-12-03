@@ -213,6 +213,13 @@ void VisualizationComponent::chooseAlbumArtImage()
         });
 }
 
+void VisualizationComponent::copyAlbumArtFrom(const VisualizationComponent& other)
+{
+    setAlbumArtImage(other.albumArtImage);
+    setAlbumArtVerticalAnchor(other.albumArtVerticalAnchor);
+    setAlbumArtWaveformColour(other.albumArtWaveformColour);
+}
+
 void VisualizationComponent::setAlbumArtImage(const juce::Image& newImage)
 {
     albumArtImage = newImage;

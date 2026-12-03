@@ -24,6 +24,8 @@ public:
     // Adds this to the desktop, enters kiosk mode, and grabs keyboard focus.
     void show();
 
+    VisualizationComponent& getVisualization() { return *visualization; }
+
     void resized() override;
     bool keyPressed(const juce::KeyPress& key, juce::Component* originator) override;
 
