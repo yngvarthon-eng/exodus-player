@@ -95,6 +95,53 @@ else()
         GIT_SHALLOW    TRUE
         GIT_PROGRESS   TRUE)
     FetchContent_MakeAvailable(JUCE)
+    set(_explayer_juce_dir "${juce_SOURCE_DIR}")
+endif()
+
+if(NOT _explayer_juce_dir)
+    set(_explayer_juce_dir "${CMAKE_CURRENT_SOURCE_DIR}/JUCE")
+endif()
+
+# Local fixes to JUCE, kept in patches/ because JUCE itself is not part of this
+# repository. Applying them here, after add_subdirectory, is early enough: the
+# patched files are only compiled at build time. A patch that is already in
+# place is skipped, so configuring again is harmless. CONFIGURE_DEPENDS makes a
+# newly pulled patch trigger a reconfigure on the next build.
+file(GLOB _explayer_juce_patches CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/patches/juce-*.patch")
+
+if(_explayer_juce_patches)
+    find_package(Git REQUIRED)
+
+    foreach(_patch IN LISTS _explayer_juce_patches)
+        get_filename_component(_patch_name "${_patch}" NAME)
+
+        execute_process(
+            COMMAND "${GIT_EXECUTABLE}" apply --reverse --check "${_patch}"
+            WORKING_DIRECTORY "${_explayer_juce_dir}"
+            RESULT_VARIABLE _already_applied
+            OUTPUT_QUIET ERROR_QUIET)
+
+        if(_already_applied EQUAL 0)
+            message(STATUS "JUCE patch ${_patch_name}: already applied")
+            continue()
+        endif()
+
+        execute_process(
+            COMMAND "${GIT_EXECUTABLE}" apply "${_patch}"
+            WORKING_DIRECTORY "${_explayer_juce_dir}"
+            RESULT_VARIABLE _apply_result
+            ERROR_VARIABLE _apply_error)
+
+        if(_apply_result EQUAL 0)
+            message(STATUS "JUCE patch ${_patch_name}: applied")
+        else()
+            message(WARNING
+                "JUCE patch ${_patch_name} does not apply to ${_explayer_juce_dir} "
+                "(a JUCE other than ${EXPLAYER_JUCE_VERSION}?). Building without it.\n"
+                "${_apply_error}")
+        endif()
+    endforeach()
 endif()
 
 # ------------------------------------------------------------------------------
