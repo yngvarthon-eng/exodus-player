@@ -28,6 +28,12 @@ public:
     // embedded view it mirrors.
     void setActivePluginIndex(int index);
 
+    // Takes over the Album Art Pulse picture, its position and the waveform
+    // colour from `other`. The fullscreen visualizer owns a separate instance,
+    // so it copies these in when it opens and the embedded view copies any
+    // changes made fullscreen back when it closes.
+    void copyAlbumArtFrom(const VisualizationComponent& other);
+
     // Stops (true) or restarts (false) the ~25 fps analysis and repaint, e.g.
     // while a fullscreen window covers this view and nobody can see it.
     void setAnimationSuspended(bool suspended);

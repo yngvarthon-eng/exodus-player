@@ -43,8 +43,15 @@ void FullScreenWindowController::openVisualizer()
     // dispatched, so resetting from inside it cannot delete the window mid-event.
     visualizerWindow = std::make_unique<FullScreenVisualizerWindow>(
         &audioEngine, &playlistManager, visualizer.getActivePluginIndex(),
-        [this] { visualizerWindow.reset(); updateMainVisualizerAnimation(); });
+        [this]
+        {
+            // Keep a picture chosen or moved while fullscreen.
+            visualizer.copyAlbumArtFrom(visualizerWindow->getVisualization());
+            visualizerWindow.reset();
+            updateMainVisualizerAnimation();
+        });
 
+    visualizerWindow->getVisualization().copyAlbumArtFrom(visualizer);
     visualizerWindow->show();
     updateMainVisualizerAnimation();
 }
