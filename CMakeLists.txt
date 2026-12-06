@@ -308,6 +308,8 @@ set(EXPLAYER_CORE_SOURCES
     Source/Audio/ModPlugFormat.cpp
     Source/Audio/MultiChannelAudioFormatReaderSource.h
     Source/Audio/MultiChannelAudioFormatReaderSource.cpp
+    Source/Audio/SafetyLimiter.h
+    Source/Audio/SafetyLimiter.cpp
     Source/Effects/Equalizer.h
     Source/Effects/Equalizer.cpp
     Source/Export/FfmpegProcess.h

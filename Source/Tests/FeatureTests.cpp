@@ -4,6 +4,7 @@
 #include "../Playlist/PlaylistManager.h"
 #include "../Audio/AudioEngine.h"
 #include "../Audio/MultiChannelAudioFormatReaderSource.h"
+#include "../Audio/SafetyLimiter.h"
 #include "../Audio/ModPlugFormat.h"
 #include "../Effects/Equalizer.h"
 #include "../Xtp/XtpSong.h"
@@ -396,15 +397,82 @@ void testStereoExpansion()
     juce::StringArray channelNames { "Left", "Right", "Center", "LFE", "Rear Left", "Rear Right" };
     AudioEngine::expandStereoToOutputChannels(buffer, 6, 8, &channelNames);
 
+    // 5 full-range speakers (L, R, C, RL, RR): power-normalised to match stereo.
+    const float g = std::sqrt(2.0f / 5.0f);
     for (int i = 0; i < 8; ++i)
     {
-        assert(std::abs(buffer.getSample(2, i) + 0.125f) < 1e-6f);
+        assert(std::abs(buffer.getSample(0, i) - 0.25f * g) < 1e-6f);
+        assert(std::abs(buffer.getSample(1, i) + 0.5f * g) < 1e-6f);
+        assert(std::abs(buffer.getSample(2, i) + 0.125f * g) < 1e-6f);
         assert(std::abs(buffer.getSample(3, i)) < 1e-6f);
-        assert(std::abs(buffer.getSample(4, i) - 0.25f) < 1e-6f);
-        assert(std::abs(buffer.getSample(5, i) + 0.5f) < 1e-6f);
+        assert(std::abs(buffer.getSample(4, i) - 0.25f * g) < 1e-6f);
+        assert(std::abs(buffer.getSample(5, i) + 0.5f * g) < 1e-6f);
     }
 
     std::cout << "✓ Expand stereo by speaker role: mono center, silent LFE, live rears" << std::endl;
+    std::cout << "✓ Expanded layout is power-normalised to stereo loudness" << std::endl;
+    std::cout << std::endl;
+}
+
+void testSafetyLimiter()
+{
+    std::cout << "=== Testing Safety Limiter ===" << std::endl;
+
+    const double sampleRate = 48000.0;
+    const int numSamples = 4800;
+
+    // Quiet audio passes through bit-exact, only delayed by the look-ahead.
+    {
+        SafetyLimiter limiter;
+        limiter.prepare(sampleRate, 2);
+        const int latency = limiter.getLatencySamples();
+        assert(latency > 0);
+
+        juce::AudioBuffer<float> buffer(2, numSamples);
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const float v = 0.8f * std::sin(0.05f * (float) i);
+            buffer.setSample(0, i, v);
+            buffer.setSample(1, i, -v);
+        }
+        juce::AudioBuffer<float> original(buffer);
+
+        limiter.process(buffer, 2, numSamples);
+        for (int i = latency; i < numSamples; ++i)
+        {
+            assert(buffer.getSample(0, i) == original.getSample(0, i - latency));
+            assert(buffer.getSample(1, i) == original.getSample(1, i - latency));
+        }
+        assert(limiter.getCurrentGain() == 1.0f);
+    }
+    std::cout << "✓ Audio under the ceiling passes untouched" << std::endl;
+
+    // A signal boosted far past full scale never exceeds the ceiling, in small blocks.
+    {
+        SafetyLimiter limiter;
+        limiter.prepare(sampleRate, 6);
+
+        juce::AudioBuffer<float> buffer(6, numSamples);
+        for (int ch = 0; ch < 6; ++ch)
+            for (int i = 0; i < numSamples; ++i)
+                buffer.setSample(ch, i, 4.0f * std::sin(0.03f * (float) (i + ch * 7)));
+
+        for (int start = 0; start < numSamples; start += 64)
+        {
+            const int len = juce::jmin(64, numSamples - start);
+            juce::AudioBuffer<float> block(buffer.getArrayOfWritePointers(), 6, start, len);
+            limiter.process(block, 6, len);
+        }
+
+        float maxOut = 0.0f;
+        for (int ch = 0; ch < 6; ++ch)
+            maxOut = juce::jmax(maxOut, buffer.getMagnitude(ch, 0, numSamples));
+        assert(maxOut <= SafetyLimiter::defaultCeiling + 1e-6f);
+        assert(maxOut > 0.5f); // limited, not muted
+        assert(limiter.getCurrentGain() < 0.5f);
+    }
+    std::cout << "✓ Boosted signal held under the ceiling on all channels" << std::endl;
+
     std::cout << std::endl;
 }
 
@@ -2321,6 +2389,7 @@ int main()
         testAudioEngine();
         testMultichannelReaderSource();
         testStereoExpansion();
+        testSafetyLimiter();
         testSpeakerTestChannelAdvance();
         testBitDepthQuantization();
         testXtpSongParsing();
