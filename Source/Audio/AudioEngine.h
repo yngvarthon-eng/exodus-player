@@ -8,6 +8,7 @@
 #include <juce_dsp/juce_dsp.h>
 #include <atomic>
 #include "MultiChannelAudioFormatReaderSource.h"
+#include "SafetyLimiter.h"
 #include "../Effects/Equalizer.h"
 #include "../Visualization/ModulePatternData.h"
 #include "../Plugins/PluginChain.h"
@@ -206,6 +207,7 @@ private:
     // No-op at 32-bit (full float). Called only on the audio thread.
     void applyBitDepth(juce::AudioBuffer<float>& buffer, int numChannels, int numSamples);
     juce::Random ditherRandom; // audio-thread only
+    SafetyLimiter safetyLimiter; // prepared in audioDeviceAboutToStart, used on the audio thread
 
     // Effects chain
     Equalizer  equalizer;

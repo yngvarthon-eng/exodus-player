@@ -798,6 +798,7 @@ void AudioEngine::expandStereoToOutputChannels(juce::AudioBuffer<float>& buffer,
         return (ch % 2 == 0) ? juce::String("left") : juce::String("right");
     };
 
+    int fullRangeSpeakers = 2; // the front left/right pair already carries the signal
     for (int ch = 2; ch < numOutputChannels; ++ch)
     {
         const auto role = getRoleForChannel(ch);
@@ -808,6 +809,8 @@ void AudioEngine::expandStereoToOutputChannels(juce::AudioBuffer<float>& buffer,
             continue;
         }
 
+        ++fullRangeSpeakers;
+
         if (role == "center")
         {
             buffer.copyFrom(ch, 0, mono.getData(), numSamples);
@@ -816,6 +819,14 @@ void AudioEngine::expandStereoToOutputChannels(juce::AudioBuffer<float>& buffer,
 
         buffer.copyFrom(ch, 0, role == "right" ? right : left, numSamples);
     }
+
+    // Every extra speaker replays the same stereo material, which adds up in the
+    // room and drives the amplifier on all channels at once. Scale the whole
+    // layout so its total power matches plain two-speaker stereo instead of
+    // getting several dB louder (and distorting) as speakers are added.
+    const float compensation = std::sqrt(2.0f / (float) fullRangeSpeakers);
+    for (int ch = 0; ch < numOutputChannels; ++ch)
+        buffer.applyGain(ch, 0, numSamples, compensation);
 }
 
 void AudioEngine::applyBitDepth(juce::AudioBuffer<float>& buffer, int numChannels, int numSamples)
@@ -987,6 +998,7 @@ void AudioEngine::audioDeviceAboutToStart(juce::AudioIODevice* device)
     resamplingSource->prepareToPlay(bufferSize, sampleRate);
     equalizer.prepare(sampleRate, bufferSize, activeOutputChannels.load());
     pluginChain.prepare(sampleRate, bufferSize);
+    safetyLimiter.prepare(sampleRate, juce::jmax(kRequestedMaxOutputChannels, activeOutputChannels.load()));
     midiCollector.reset(sampleRate);
 
     auxBuffer.setSize(2, bufferSize);
@@ -1067,6 +1079,9 @@ void AudioEngine::audioDeviceIOCallbackWithContext(
     }
 
     outputBuffer.applyGain(masterGain.load());
+
+    // Keep EQ boosts, plugins and hot masters from hard-clipping at the device.
+    safetyLimiter.process(outputBuffer, numOutputChannels, numSamples);
 
     // Requantize to the selected output bit depth (dithered). Done last so the
     // visualization and recording reflect exactly what is sent to the device.
