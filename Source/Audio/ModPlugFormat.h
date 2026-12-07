@@ -1,6 +1,6 @@
 #pragma once
 
-#if defined(EXPLAYER_OPENMPT_SUPPORT) || defined(EXPLAYER_XMP_SUPPORT)
+#if defined(EXODUS_PLAYER_OPENMPT_SUPPORT) || defined(EXODUS_PLAYER_XMP_SUPPORT)
 
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <array>
@@ -8,7 +8,7 @@
 #include <memory>
 #include <vector>
 
-#ifdef EXPLAYER_OPENMPT_SUPPORT
+#ifdef EXODUS_PLAYER_OPENMPT_SUPPORT
 #include <libopenmpt/libopenmpt.hpp>
 
 /**
@@ -96,4 +96,4 @@ public:
     }
 };
 
-#endif // EXPLAYER_OPENMPT_SUPPORT || EXPLAYER_XMP_SUPPORT
+#endif // EXODUS_PLAYER_OPENMPT_SUPPORT || EXODUS_PLAYER_XMP_SUPPORT

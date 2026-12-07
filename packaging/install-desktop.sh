@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# Install exPlayer into the user's desktop environment:
-#   - symlinks ~/.local/bin/explayer to the newest local build artifact
+# Install exodus Player into the user's desktop environment:
+#   - symlinks ~/.local/bin/exodus-player to the newest local build artifact
 #   - installs the app icon, .desktop launcher and module MIME types
-#   - registers exPlayer as the default handler for its audio types
+#   - registers exodus Player as the default handler for its audio types
 #     (and for video types too when run with --video)
 #
 # No sudo required. Re-run after switching build directories or moving the repo.
@@ -16,11 +16,12 @@ PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 
 BINARY=""
 CANDIDATES=(
-    "$PROJECT_DIR/build/exPlayer_artefacts/exPlayer"
-    "$PROJECT_DIR/build/exPlayer_artefacts/Release/exPlayer"
-    "$PROJECT_DIR/build/exPlayer_artefacts/Debug/exPlayer"
-    "$PROJECT_DIR/cmake-build-debug/exPlayer_artefacts/Debug/exPlayer"
-    "$PROJECT_DIR/cmake-build-release/exPlayer_artefacts/Release/exPlayer"
+    "$PROJECT_DIR/build/ExodusPlayer_artefacts/exodus-player"
+    "$PROJECT_DIR/build/ExodusPlayer_artefacts/Release/exodus-player"
+    "$PROJECT_DIR/build-release/ExodusPlayer_artefacts/Release/exodus-player"
+    "$PROJECT_DIR/build/ExodusPlayer_artefacts/Debug/exodus-player"
+    "$PROJECT_DIR/cmake-build-debug/ExodusPlayer_artefacts/Debug/exodus-player"
+    "$PROJECT_DIR/cmake-build-release/ExodusPlayer_artefacts/Release/exodus-player"
 )
 
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -29,16 +30,16 @@ APP_DIR="$DATA_HOME/applications"
 ICON_DIR="$DATA_HOME/icons/hicolor/scalable/apps"
 MIME_DIR="$DATA_HOME/mime/packages"
 
-DESKTOP_FILE="explayer.desktop"
+DESKTOP_FILE="exodus-player.desktop"
 MIME_TYPES=(
     audio/mpeg audio/x-wav audio/wav audio/flac
     audio/ogg audio/x-vorbis+ogg
-    audio/x-explayer-module
+    audio/x-exodus-player-module
     audio/x-mod audio/x-xm audio/x-it audio/x-s3m
     audio/x-extracker-xtp
     audio/mp4 audio/x-m4a audio/aiff audio/x-aiff
 )
-# Video types are listed in the .desktop file, so exPlayer shows up under
+# Video types are listed in the .desktop file, so exodus Player shows up under
 # "Open With", but are only made the default with --video.
 VIDEO_MIME_TYPES=(
     video/mp4 video/x-matroska video/webm video/x-msvideo video/quicktime
@@ -71,26 +72,30 @@ fi
 
 mkdir -p "$BIN_DIR" "$APP_DIR" "$ICON_DIR" "$MIME_DIR"
 
-# exPlayer used to be called SoundPlayer2: remove the old launcher, menu entry,
-# icon and MIME file so the menu doesn't show both. (Settings are kept: exPlayer
-# copies ~/.config/SoundPlayer2 to ~/.config/exPlayer on its first start.)
-for old in "$BIN_DIR/soundplayer2" "$APP_DIR/soundplayer2.desktop" \
-           "$ICON_DIR/soundplayer2.svg" "$MIME_DIR/soundplayer2.xml"; do
-    if [[ -e "$old" || -L "$old" ]]; then
-        echo "Removing old SoundPlayer2 file -> $old"
-        rm -f "$old"
-    fi
+# exodus Player used to be called exodus Player, and before that SoundPlayer2:
+# remove the old launchers, menu entries, icons and MIME files so the menu
+# doesn't show them twice. (Settings are kept: exodus Player copies
+# ~/.config/exodus Player, or else ~/.config/SoundPlayer2, to
+# ~/.config/exodus-player on its first start.)
+for old_name in explayer soundplayer2; do
+    for old in "$BIN_DIR/$old_name" "$APP_DIR/$old_name.desktop" \
+               "$ICON_DIR/$old_name.svg" "$MIME_DIR/$old_name.xml"; do
+        if [[ -e "$old" || -L "$old" ]]; then
+            echo "Removing old launcher file -> $old"
+            rm -f "$old"
+        fi
+    done
 done
 
-echo "Linking launcher -> $BIN_DIR/explayer"
-rm -f "$BIN_DIR/explayer"
-ln -s "$BINARY" "$BIN_DIR/explayer"
+echo "Linking launcher -> $BIN_DIR/exodus-player"
+rm -f "$BIN_DIR/exodus-player"
+ln -s "$BINARY" "$BIN_DIR/exodus-player"
 
-echo "Installing icon -> $ICON_DIR/explayer.svg"
-install -m 0644 "$SCRIPT_DIR/explayer.svg" "$ICON_DIR/explayer.svg"
+echo "Installing icon -> $ICON_DIR/exodus-player.svg"
+install -m 0644 "$SCRIPT_DIR/exodus-player.svg" "$ICON_DIR/exodus-player.svg"
 
-echo "Installing MIME types -> $MIME_DIR/explayer.xml"
-install -m 0644 "$SCRIPT_DIR/explayer-mime.xml" "$MIME_DIR/explayer.xml"
+echo "Installing MIME types -> $MIME_DIR/exodus-player.xml"
+install -m 0644 "$SCRIPT_DIR/exodus-player-mime.xml" "$MIME_DIR/exodus-player.xml"
 if command -v update-mime-database >/dev/null 2>&1; then
     update-mime-database "$DATA_HOME/mime" >/dev/null 2>&1 || true
 fi
@@ -98,8 +103,8 @@ fi
 echo "Installing launcher -> $APP_DIR/$DESKTOP_FILE"
 install -m 0644 "$SCRIPT_DIR/$DESKTOP_FILE" "$APP_DIR/$DESKTOP_FILE"
 # Use the launcher's absolute path: the desktop session's PATH often lacks
-# ~/.local/bin until the next login, so a bare "explayer" would not launch.
-sed -i "s|^Exec=explayer |Exec=$BIN_DIR/explayer |" "$APP_DIR/$DESKTOP_FILE"
+# ~/.local/bin until the next login, so a bare "exodus-player" would not launch.
+sed -i "s|^Exec=exodus-player |Exec=$BIN_DIR/exodus-player |" "$APP_DIR/$DESKTOP_FILE"
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database "$APP_DIR" >/dev/null 2>&1 || true
 fi
@@ -116,7 +121,7 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then
 fi
 
 echo
-echo "Done. exPlayer should now appear in your application menu."
+echo "Done. exodus Player should now appear in your application menu."
 echo "Desktop launcher target: $BINARY"
 
 case ":$PATH:" in
@@ -124,7 +129,7 @@ case ":$PATH:" in
     *)
         echo
         echo "note: $BIN_DIR is not on your PATH."
-        echo "      The menu entry still works; to run 'explayer' from a shell, add:"
+        echo "      The menu entry still works; to run 'exodus-player' from a shell, add:"
         echo "        export PATH=\"\$HOME/.local/bin:\$PATH\""
         ;;
 esac

@@ -1,16 +1,16 @@
 #!/bin/bash
-# exPlayer Feature Test Report - May 11, 2026
+# exodus Player Feature Test Report - May 11, 2026
 
 cat << 'EOF'
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║                  exPlayer Feature Test Report                            ║
+║                  exodus Player Feature Test Report                           ║
 ║                              May 11, 2026                                    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 
 PROJECT OVERVIEW
 ─────────────────────────────────────────────────────────────────────────────
 
-Name:       exPlayer
+Name:       exodus Player
 Version:    1.3.0
 Type:       JUCE-based Audio Player
 Status:     ✅ All core features operational
@@ -33,8 +33,8 @@ Key Dependencies:
 EXECUTABLE ARTIFACTS
 ─────────────────────────────────────────────────────────────────────────────
 
-  Main Application:  /build/exPlayer_artefacts/exPlayer
-  Test Suite:        /build/exPlayerTests
+  Main Application:  /build/ExodusPlayer_artefacts/Release/exodus-player
+  Test Suite:        /build/ExodusPlayerTests
 
 
 ╔══════════════════════════════════════════════════════════════════════════════╗
@@ -232,7 +232,7 @@ Recommended Actions:
 
 Build & Run:
   Build:  cmake --build /path/to/build --config Release
-  Run:    /path/to/build/exPlayer_artefacts/exPlayer
-  Test:   /path/to/build/exPlayerTests
+  Run:    /path/to/build/ExodusPlayer_artefacts/Release/exodus-player
+  Test:   /path/to/build/ExodusPlayerTests
 
 EOF

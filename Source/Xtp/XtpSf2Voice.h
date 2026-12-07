@@ -1,6 +1,6 @@
 #pragma once
 
-#if defined(EXPLAYER_FLUIDSYNTH_SUPPORT)
+#if defined(EXODUS_PLAYER_FLUIDSYNTH_SUPPORT)
 
 #include "XtpInstrumentVoice.h"
 #include <juce_core/juce_core.h>
@@ -47,4 +47,4 @@ private:
 
 } // namespace xtp
 
-#endif // EXPLAYER_FLUIDSYNTH_SUPPORT
+#endif // EXODUS_PLAYER_FLUIDSYNTH_SUPPORT

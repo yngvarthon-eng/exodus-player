@@ -1,10 +1,13 @@
 # ==============================================================================
-# exPlayer - audio, tracker-module and video player built with JUCE.
+# exodus Player - audio, tracker-module and video player built with JUCE.
+#
+# The CMake target is ExodusPlayer; the binary it builds is exodus-player
+# (PRODUCT_NAME, no space), and the name shown in the app is "exodus Player".
 #
 # Quick start (Linux):
 #     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 #     cmake --build build -j"$(nproc)"
-#     ./build/exPlayer_artefacts/exPlayer
+#     ./build/ExodusPlayer_artefacts/Release/exodus-player
 #
 # Feature overview of this file:
 #   * JUCE and the CLAP SDK are located locally when present, otherwise
@@ -20,7 +23,7 @@
 
 cmake_minimum_required(VERSION 3.22)
 
-project(exPlayer
+project(ExodusPlayer
     VERSION 1.3.0
     DESCRIPTION "Modern audio, tracker module and video player built with JUCE"
     LANGUAGES C CXX)
@@ -52,25 +55,25 @@ set(THREADS_PREFER_PTHREAD_FLAG ON)
 # Options
 # ------------------------------------------------------------------------------
 
-option(EXPLAYER_BUILD_TESTS
-    "Build the exPlayer feature test executable" ON)
-option(EXPLAYER_INSTALL_DESKTOP_FILES
+option(EXODUS_PLAYER_BUILD_TESTS
+    "Build the exodus Player feature test executable" ON)
+option(EXODUS_PLAYER_INSTALL_DESKTOP_FILES
     "Install the .desktop launcher and MIME/icon files (Linux)" ON)
-option(EXPLAYER_WARNINGS_AS_ERRORS
+option(EXODUS_PLAYER_WARNINGS_AS_ERRORS
     "Treat compiler warnings as errors" OFF)
 
-option(EXPLAYER_ENABLE_OPENMPT
+option(EXODUS_PLAYER_ENABLE_OPENMPT
     "Use libopenmpt for tracker module playback when available" ON)
-option(EXPLAYER_ENABLE_XMP
+option(EXODUS_PLAYER_ENABLE_XMP
     "Use libxmp as a fallback tracker module decoder when available" ON)
-option(EXPLAYER_ENABLE_LV2
+option(EXODUS_PLAYER_ENABLE_LV2
     "Use lilv to host LV2 plugins when available" ON)
-option(EXPLAYER_ENABLE_FLUIDSYNTH
+option(EXODUS_PLAYER_ENABLE_FLUIDSYNTH
     "Use FluidSynth for SoundFont (.sf2) instrument playback when available" ON)
 
-set(EXPLAYER_JUCE_VERSION "7.0.9" CACHE STRING "JUCE version to build against")
-set(EXPLAYER_CLAP_VERSION "1.2.1" CACHE STRING "CLAP SDK version to download")
-set(EXPLAYER_CLAP_SDK_DIR "" CACHE PATH
+set(EXODUS_PLAYER_JUCE_VERSION "7.0.9" CACHE STRING "JUCE version to build against")
+set(EXODUS_PLAYER_CLAP_VERSION "1.2.1" CACHE STRING "CLAP SDK version to download")
+set(EXODUS_PLAYER_CLAP_SDK_DIR "" CACHE PATH
     "Local CLAP SDK checkout (containing include/clap/clap.h). Leave empty to download it.")
 
 # ------------------------------------------------------------------------------
@@ -88,18 +91,18 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/JUCE/CMakeLists.txt")
     message(STATUS "Using the JUCE checkout at ${CMAKE_CURRENT_SOURCE_DIR}/JUCE")
     add_subdirectory(JUCE)
 else()
-    message(STATUS "JUCE not found locally, downloading ${EXPLAYER_JUCE_VERSION}")
+    message(STATUS "JUCE not found locally, downloading ${EXODUS_PLAYER_JUCE_VERSION}")
     FetchContent_Declare(JUCE
         GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
-        GIT_TAG        ${EXPLAYER_JUCE_VERSION}
+        GIT_TAG        ${EXODUS_PLAYER_JUCE_VERSION}
         GIT_SHALLOW    TRUE
         GIT_PROGRESS   TRUE)
     FetchContent_MakeAvailable(JUCE)
-    set(_explayer_juce_dir "${juce_SOURCE_DIR}")
+    set(_exodus_player_juce_dir "${juce_SOURCE_DIR}")
 endif()
 
-if(NOT _explayer_juce_dir)
-    set(_explayer_juce_dir "${CMAKE_CURRENT_SOURCE_DIR}/JUCE")
+if(NOT _exodus_player_juce_dir)
+    set(_exodus_player_juce_dir "${CMAKE_CURRENT_SOURCE_DIR}/JUCE")
 endif()
 
 # Local fixes to JUCE, kept in patches/ because JUCE itself is not part of this
@@ -107,18 +110,18 @@ endif()
 # patched files are only compiled at build time. A patch that is already in
 # place is skipped, so configuring again is harmless. CONFIGURE_DEPENDS makes a
 # newly pulled patch trigger a reconfigure on the next build.
-file(GLOB _explayer_juce_patches CONFIGURE_DEPENDS
+file(GLOB _exodus_player_juce_patches CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/patches/juce-*.patch")
 
-if(_explayer_juce_patches)
+if(_exodus_player_juce_patches)
     find_package(Git REQUIRED)
 
-    foreach(_patch IN LISTS _explayer_juce_patches)
+    foreach(_patch IN LISTS _exodus_player_juce_patches)
         get_filename_component(_patch_name "${_patch}" NAME)
 
         execute_process(
             COMMAND "${GIT_EXECUTABLE}" apply --reverse --check "${_patch}"
-            WORKING_DIRECTORY "${_explayer_juce_dir}"
+            WORKING_DIRECTORY "${_exodus_player_juce_dir}"
             RESULT_VARIABLE _already_applied
             OUTPUT_QUIET ERROR_QUIET)
 
@@ -129,7 +132,7 @@ if(_explayer_juce_patches)
 
         execute_process(
             COMMAND "${GIT_EXECUTABLE}" apply "${_patch}"
-            WORKING_DIRECTORY "${_explayer_juce_dir}"
+            WORKING_DIRECTORY "${_exodus_player_juce_dir}"
             RESULT_VARIABLE _apply_result
             ERROR_VARIABLE _apply_error)
 
@@ -137,8 +140,8 @@ if(_explayer_juce_patches)
             message(STATUS "JUCE patch ${_patch_name}: applied")
         else()
             message(WARNING
-                "JUCE patch ${_patch_name} does not apply to ${_explayer_juce_dir} "
-                "(a JUCE other than ${EXPLAYER_JUCE_VERSION}?). Building without it.\n"
+                "JUCE patch ${_patch_name} does not apply to ${_exodus_player_juce_dir} "
+                "(a JUCE other than ${EXODUS_PLAYER_JUCE_VERSION}?). Building without it.\n"
                 "${_apply_error}")
         endif()
     endforeach()
@@ -148,34 +151,34 @@ endif()
 # CLAP SDK (header-only; only the headers are needed)
 # ------------------------------------------------------------------------------
 
-set(EXPLAYER_CLAP_SDK_DIR "${EXPLAYER_CLAP_SDK_DIR}" )
-set(_explayer_clap_include_dir "")
+set(EXODUS_PLAYER_CLAP_SDK_DIR "${EXODUS_PLAYER_CLAP_SDK_DIR}" )
+set(_exodus_player_clap_include_dir "")
 
-if(EXPLAYER_CLAP_SDK_DIR AND EXISTS "${EXPLAYER_CLAP_SDK_DIR}/include/clap/clap.h")
-    set(_explayer_clap_include_dir "${EXPLAYER_CLAP_SDK_DIR}/include")
-    message(STATUS "Using the CLAP SDK at ${EXPLAYER_CLAP_SDK_DIR}")
+if(EXODUS_PLAYER_CLAP_SDK_DIR AND EXISTS "${EXODUS_PLAYER_CLAP_SDK_DIR}/include/clap/clap.h")
+    set(_exodus_player_clap_include_dir "${EXODUS_PLAYER_CLAP_SDK_DIR}/include")
+    message(STATUS "Using the CLAP SDK at ${EXODUS_PLAYER_CLAP_SDK_DIR}")
 else()
-    if(EXPLAYER_CLAP_SDK_DIR)
+    if(EXODUS_PLAYER_CLAP_SDK_DIR)
         message(WARNING
-            "EXPLAYER_CLAP_SDK_DIR is set to '${EXPLAYER_CLAP_SDK_DIR}' but does not "
+            "EXODUS_PLAYER_CLAP_SDK_DIR is set to '${EXODUS_PLAYER_CLAP_SDK_DIR}' but does not "
             "contain include/clap/clap.h - downloading CLAP instead")
     endif()
 
     FetchContent_Declare(clap
         GIT_REPOSITORY https://github.com/free-audio/clap.git
-        GIT_TAG        ${EXPLAYER_CLAP_VERSION}
+        GIT_TAG        ${EXODUS_PLAYER_CLAP_VERSION}
         GIT_SHALLOW    TRUE
         GIT_PROGRESS   TRUE)
     FetchContent_MakeAvailable(clap)
 
-    set(_explayer_clap_include_dir "${clap_SOURCE_DIR}/include")
+    set(_exodus_player_clap_include_dir "${clap_SOURCE_DIR}/include")
 endif()
 
 # Wrapped in our own interface target so the rest of the build never depends on
 # a target name defined by the CLAP project itself.
-add_library(exPlayerClapHeaders INTERFACE)
-target_include_directories(exPlayerClapHeaders SYSTEM INTERFACE
-    "${_explayer_clap_include_dir}")
+add_library(ExodusPlayerClapHeaders INTERFACE)
+target_include_directories(ExodusPlayerClapHeaders SYSTEM INTERFACE
+    "${_exodus_player_clap_include_dir}")
 # ------------------------------------------------------------------------------
 # Optional dependencies
 #
@@ -187,16 +190,16 @@ target_include_directories(exPlayerClapHeaders SYSTEM INTERFACE
 find_package(PkgConfig QUIET)
 
 if(PkgConfig_FOUND)
-    if(EXPLAYER_ENABLE_OPENMPT)
+    if(EXODUS_PLAYER_ENABLE_OPENMPT)
         pkg_check_modules(OPENMPT IMPORTED_TARGET libopenmpt)
     endif()
-    if(EXPLAYER_ENABLE_XMP)
+    if(EXODUS_PLAYER_ENABLE_XMP)
         pkg_check_modules(XMP IMPORTED_TARGET libxmp)
     endif()
-    if(EXPLAYER_ENABLE_LV2)
+    if(EXODUS_PLAYER_ENABLE_LV2)
         pkg_check_modules(LILV IMPORTED_TARGET lilv-0)
     endif()
-    if(EXPLAYER_ENABLE_FLUIDSYNTH)
+    if(EXODUS_PLAYER_ENABLE_FLUIDSYNTH)
         pkg_check_modules(FLUIDSYNTH IMPORTED_TARGET fluidsynth)
     endif()
 
@@ -210,7 +213,7 @@ else()
         "LV2 hosting and SoundFont support")
 endif()
 
-function(explayer_report_dependency label option_name found)
+function(exodus_player_report_dependency label option_name found)
     if(NOT ${option_name})
         message(STATUS "  ${label}: disabled by -D${option_name}=OFF")
     elseif(${found})
@@ -221,14 +224,14 @@ function(explayer_report_dependency label option_name found)
 endfunction()
 
 message(STATUS "Optional features:")
-explayer_report_dependency("libopenmpt (module playback)"
-    EXPLAYER_ENABLE_OPENMPT      OPENMPT_FOUND)
-explayer_report_dependency("libxmp (module fallback)"
-    EXPLAYER_ENABLE_XMP          XMP_FOUND)
-explayer_report_dependency("lilv (LV2 plugin hosting)"
-    EXPLAYER_ENABLE_LV2          LILV_FOUND)
-explayer_report_dependency("FluidSynth (SoundFont playback)"
-    EXPLAYER_ENABLE_FLUIDSYNTH   FLUIDSYNTH_FOUND)
+exodus_player_report_dependency("libopenmpt (module playback)"
+    EXODUS_PLAYER_ENABLE_OPENMPT      OPENMPT_FOUND)
+exodus_player_report_dependency("libxmp (module fallback)"
+    EXODUS_PLAYER_ENABLE_XMP          XMP_FOUND)
+exodus_player_report_dependency("lilv (LV2 plugin hosting)"
+    EXODUS_PLAYER_ENABLE_LV2          LILV_FOUND)
+exodus_player_report_dependency("FluidSynth (SoundFont playback)"
+    EXODUS_PLAYER_ENABLE_FLUIDSYNTH   FLUIDSYNTH_FOUND)
 
 # juce_core compiles its WebInputStream against libcurl (JUCE_USE_CURL is 1 by
 # default), so this one is required rather than optional - report it as such
@@ -239,7 +242,7 @@ else()
     message(WARNING
         "libcurl was not found. juce_core uses curl for juce::URL, so the link step "
         "will fail. Install libcurl(-dev) or set JUCE_USE_CURL=0 in "
-        "EXPLAYER_COMPILE_DEFINITIONS if the app does not need network streams.")
+        "EXODUS_PLAYER_COMPILE_DEFINITIONS if the app does not need network streams.")
 endif()
 
 # Applies every detected optional dependency, plus the CLAP headers and the
@@ -248,27 +251,27 @@ endif()
 #
 # Pass NO_CURL for targets that already link libcurl through JUCE itself (the
 # GUI app does, via juce_add_gui_app(... NEEDS_CURL TRUE)).
-function(explayer_apply_optional_dependencies target)
+function(exodus_player_apply_optional_dependencies target)
     cmake_parse_arguments(SP "NO_CURL" "" "" ${ARGN})
 
     if(OPENMPT_FOUND)
         target_link_libraries(${target} PRIVATE PkgConfig::OPENMPT)
-        target_compile_definitions(${target} PRIVATE EXPLAYER_OPENMPT_SUPPORT=1)
+        target_compile_definitions(${target} PRIVATE EXODUS_PLAYER_OPENMPT_SUPPORT=1)
     endif()
 
     if(XMP_FOUND)
         target_link_libraries(${target} PRIVATE PkgConfig::XMP)
-        target_compile_definitions(${target} PRIVATE EXPLAYER_XMP_SUPPORT=1)
+        target_compile_definitions(${target} PRIVATE EXODUS_PLAYER_XMP_SUPPORT=1)
     endif()
 
     if(LILV_FOUND)
         target_link_libraries(${target} PRIVATE PkgConfig::LILV)
-        target_compile_definitions(${target} PRIVATE EXPLAYER_LV2_SUPPORT=1)
+        target_compile_definitions(${target} PRIVATE EXODUS_PLAYER_LV2_SUPPORT=1)
     endif()
 
     if(FLUIDSYNTH_FOUND)
         target_link_libraries(${target} PRIVATE PkgConfig::FLUIDSYNTH)
-        target_compile_definitions(${target} PRIVATE EXPLAYER_FLUIDSYNTH_SUPPORT=1)
+        target_compile_definitions(${target} PRIVATE EXODUS_PLAYER_FLUIDSYNTH_SUPPORT=1)
     endif()
 
     if(CURL_FOUND AND NOT SP_NO_CURL)
@@ -276,7 +279,7 @@ function(explayer_apply_optional_dependencies target)
     endif()
 
     target_link_libraries(${target} PRIVATE
-        exPlayerClapHeaders   # CLAP SDK headers for ClapPluginFormat
+        ExodusPlayerClapHeaders   # CLAP SDK headers for ClapPluginFormat
         ${CMAKE_DL_LIBS})         # dlopen() for CLAP/LV2/VST3 discovery
 endfunction()
 
@@ -285,13 +288,13 @@ find_package(Threads REQUIRED)
 # ------------------------------------------------------------------------------
 # Sources
 #
-# EXPLAYER_CORE_SOURCES are the parts both executables need (audio engine,
-# playlist, effects, plugin hosting, exporters). EXPLAYER_APP_SOURCES add
+# EXODUS_PLAYER_CORE_SOURCES are the parts both executables need (audio engine,
+# playlist, effects, plugin hosting, exporters). EXODUS_PLAYER_APP_SOURCES add
 # the GUI application on top. Headers are listed next to their implementation
 # so IDEs show the whole unit.
 # ------------------------------------------------------------------------------
 
-set(EXPLAYER_CORE_SOURCES
+set(EXODUS_PLAYER_CORE_SOURCES
     Source/Util/AppDataDirectory.h
     Source/Util/AppDataDirectory.cpp
     Source/Audio/AudioEngine.h
@@ -375,7 +378,7 @@ set(EXPLAYER_CORE_SOURCES
     Source/Xtp/XtpTransportClock.h
 )
 
-set(EXPLAYER_APP_SOURCES
+set(EXODUS_PLAYER_APP_SOURCES
     Source/Main.cpp
     Source/MainComponent.h
     Source/MainComponent.cpp
@@ -462,7 +465,7 @@ set(EXPLAYER_APP_SOURCES
     Source/Visualization/Plugins/VUMeterPlugin.cpp
 )
 
-set(EXPLAYER_TEST_SOURCES
+set(EXODUS_PLAYER_TEST_SOURCES
     Source/Tests/FeatureTests.cpp
 )
 # ------------------------------------------------------------------------------
@@ -471,15 +474,15 @@ set(EXPLAYER_TEST_SOURCES
 
 # Applied to our own targets only (JUCE module sources are compiled as part of
 # each target and would otherwise drown the output in upstream warnings).
-function(explayer_enable_warnings target)
+function(exodus_player_enable_warnings target)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive-)
-        if(EXPLAYER_WARNINGS_AS_ERRORS)
+        if(EXODUS_PLAYER_WARNINGS_AS_ERRORS)
             target_compile_options(${target} PRIVATE /WX)
         endif()
     else()
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
-        if(EXPLAYER_WARNINGS_AS_ERRORS)
+        if(EXODUS_PLAYER_WARNINGS_AS_ERRORS)
             target_compile_options(${target} PRIVATE -Werror)
         endif()
     endif()
@@ -489,36 +492,38 @@ endfunction()
 # Application
 # ------------------------------------------------------------------------------
 
-juce_add_gui_app(exPlayer
-    PRODUCT_NAME  "exPlayer"
+juce_add_gui_app(ExodusPlayer
+    PRODUCT_NAME  "exodus-player"
     COMPANY_NAME  "Exodus"
-    BUNDLE_ID     "com.exodus.explayer"
+    BUNDLE_ID     "com.exodus.exodusplayer"
     VERSION       ${PROJECT_VERSION}   # drives JUCE_APPLICATION_VERSION_STRING
     NEEDS_CURL    TRUE)                # juce::URL needs libcurl on Linux
 
-target_sources(exPlayer PRIVATE
-    ${EXPLAYER_CORE_SOURCES}
-    ${EXPLAYER_APP_SOURCES})
+target_sources(ExodusPlayer PRIVATE
+    ${EXODUS_PLAYER_CORE_SOURCES}
+    ${EXODUS_PLAYER_APP_SOURCES})
 
 # JUCE_PLUGINHOST_* select which plugin formats the host can scan for. The same
 # list is used for the test executable, so a format that works in the app is
 # also exercised by the tests.
-set(EXPLAYER_COMPILE_DEFINITIONS
+set(EXODUS_PLAYER_COMPILE_DEFINITIONS
     JUCE_WEB_BROWSER=0        # avoids a hard GTK/WebKit dependency on Linux
     JUCE_USE_MP3AUDIOFORMAT=1
     JUCE_PLUGINHOST_VST3=1
     JUCE_PLUGINHOST_AU=0
     JUCE_PLUGINHOST_LADSPA=0)
 
-target_compile_definitions(exPlayer PRIVATE
-    ${EXPLAYER_COMPILE_DEFINITIONS}
+target_compile_definitions(ExodusPlayer PRIVATE
+    ${EXODUS_PLAYER_COMPILE_DEFINITIONS}
     # getApplicationName()/getApplicationVersion() read these, so the strings
     # shown in "About" and the window title come from project() above.
-    JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:exPlayer,JUCE_PRODUCT_NAME>"
-    JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:exPlayer,JUCE_VERSION>"
-    JUCE_COMPANY_NAME_STRING="$<TARGET_PROPERTY:exPlayer,JUCE_COMPANY_NAME>")
+    # The display name has a space, so it is set here rather than in
+    # PRODUCT_NAME (which on Linux also names the binary).
+    JUCE_APPLICATION_NAME_STRING="exodus Player"
+    JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:ExodusPlayer,JUCE_VERSION>"
+    JUCE_COMPANY_NAME_STRING="$<TARGET_PROPERTY:ExodusPlayer,JUCE_COMPANY_NAME>")
 
-target_link_libraries(exPlayer PRIVATE
+target_link_libraries(ExodusPlayer PRIVATE
     juce::juce_audio_basics
     juce::juce_audio_devices
     juce::juce_audio_formats
@@ -532,26 +537,26 @@ target_link_libraries(exPlayer PRIVATE
     juce::juce_gui_basics
     juce::juce_gui_extra)        # CodeEditor/WebBrowser module headers
 
-explayer_apply_optional_dependencies(exPlayer NO_CURL)
-explayer_enable_warnings(exPlayer)
+exodus_player_apply_optional_dependencies(ExodusPlayer NO_CURL)
+exodus_player_enable_warnings(ExodusPlayer)
 
-target_link_libraries(exPlayer PRIVATE Threads::Threads)
+target_link_libraries(ExodusPlayer PRIVATE Threads::Threads)
 # ------------------------------------------------------------------------------
 # Feature test executable
 #
-# Shares EXPLAYER_CORE_SOURCES and the optional dependency setup with the
+# Shares EXODUS_PLAYER_CORE_SOURCES and the optional dependency setup with the
 # application above, so it always tests the same code and the same features.
 # ------------------------------------------------------------------------------
 
-if(EXPLAYER_BUILD_TESTS)
-    add_executable(exPlayerTests
-        ${EXPLAYER_CORE_SOURCES}
-        ${EXPLAYER_TEST_SOURCES})
+if(EXODUS_PLAYER_BUILD_TESTS)
+    add_executable(ExodusPlayerTests
+        ${EXODUS_PLAYER_CORE_SOURCES}
+        ${EXODUS_PLAYER_TEST_SOURCES})
 
-    target_compile_definitions(exPlayerTests PRIVATE
-        ${EXPLAYER_COMPILE_DEFINITIONS})
+    target_compile_definitions(ExodusPlayerTests PRIVATE
+        ${EXODUS_PLAYER_COMPILE_DEFINITIONS})
 
-    target_link_libraries(exPlayerTests PRIVATE
+    target_link_libraries(ExodusPlayerTests PRIVATE
         juce::juce_audio_basics
         juce::juce_audio_devices
         juce::juce_audio_formats
@@ -563,18 +568,18 @@ if(EXPLAYER_BUILD_TESTS)
         juce::juce_graphics
         juce::juce_gui_basics)
 
-    explayer_apply_optional_dependencies(exPlayerTests)
-    explayer_enable_warnings(exPlayerTests)
+    exodus_player_apply_optional_dependencies(ExodusPlayerTests)
+    exodus_player_enable_warnings(ExodusPlayerTests)
 
-    target_link_libraries(exPlayerTests PRIVATE Threads::Threads)
+    target_link_libraries(ExodusPlayerTests PRIVATE Threads::Threads)
 
     # Also expose the suite to CTest ("ctest --test-dir build"), which keeps
     # the single test binary usable on its own as well.
     include(CTest)
 
     if(BUILD_TESTING)
-        add_test(NAME exPlayer.Features COMMAND exPlayerTests)
-        set_tests_properties(exPlayer.Features PROPERTIES TIMEOUT 600)
+        add_test(NAME ExodusPlayer.Features COMMAND ExodusPlayerTests)
+        set_tests_properties(ExodusPlayer.Features PROPERTIES TIMEOUT 600)
     endif()
 endif()
 
@@ -591,45 +596,25 @@ include(GNUInstallDirs)
 #
 #     cmake --install build --component Runtime --component DesktopIntegration
 #
-install(TARGETS exPlayer
+install(TARGETS ExodusPlayer
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     COMPONENT Runtime)
 
-if(UNIX AND NOT APPLE AND EXPLAYER_INSTALL_DESKTOP_FILES)
-    install(FILES packaging/explayer.desktop
+if(UNIX AND NOT APPLE AND EXODUS_PLAYER_INSTALL_DESKTOP_FILES)
+    # The binary is called exodus-player (PRODUCT_NAME), which is also what
+    # packaging/exodus-player.desktop launches, so no launcher symlink is needed.
+    install(FILES packaging/exodus-player.desktop
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications
         COMPONENT DesktopIntegration)
 
-    install(FILES packaging/explayer.svg
+    install(FILES packaging/exodus-player.svg
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/scalable/apps
         COMPONENT DesktopIntegration)
 
-    install(FILES packaging/explayer-mime.xml
+    install(FILES packaging/exodus-player-mime.xml
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/mime/packages
-        RENAME explayer.xml
+        RENAME exodus-player.xml
         COMPONENT DesktopIntegration)
-
-    # packaging/explayer.desktop launches "explayer", so provide that
-    # name as a symlink next to the real binary (the desktop file predates the
-    # CMake install rules).
-    #
-    # CMAKE_INSTALL_PREFIX is expanded at install time so that
-    # "cmake --install ... --prefix <dir>" is honoured, and the symlink is only
-    # created when the binary itself was installed - component installs can be
-    # run in any order or on their own.
-    install(CODE "
-        set(explayer_bin_dir \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}\")
-        set(explayer_link \"\${explayer_bin_dir}/explayer\")
-        if(EXISTS \"\${explayer_bin_dir}/exPlayer\")
-            message(STATUS \"Creating launcher symlink: \${explayer_link}\")
-            file(REMOVE \"\${explayer_link}\")
-            execute_process(COMMAND \"${CMAKE_COMMAND}\" -E create_symlink
-                exPlayer \"\${explayer_link}\")
-        else()
-            message(STATUS
-                \"Skipping launcher symlink: install the Runtime component first\")
-        endif()
-    " COMPONENT DesktopIntegration)
 endif()
 
 # ------------------------------------------------------------------------------
@@ -639,20 +624,20 @@ endif()
 # file simply never gets compiled. Warn about it at configure time instead.
 # ------------------------------------------------------------------------------
 
-file(GLOB_RECURSE _explayer_source_files
+file(GLOB_RECURSE _exodus_player_source_files
     RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/*.h")
 
-set(_explayer_listed_files
-    ${EXPLAYER_CORE_SOURCES}
-    ${EXPLAYER_APP_SOURCES}
-    ${EXPLAYER_TEST_SOURCES})
+set(_exodus_player_listed_files
+    ${EXODUS_PLAYER_CORE_SOURCES}
+    ${EXODUS_PLAYER_APP_SOURCES}
+    ${EXODUS_PLAYER_TEST_SOURCES})
 
-foreach(_explayer_file IN LISTS _explayer_source_files)
-    if(NOT _explayer_file IN_LIST _explayer_listed_files)
+foreach(_exodus_player_file IN LISTS _exodus_player_source_files)
+    if(NOT _exodus_player_file IN_LIST _exodus_player_listed_files)
         message(WARNING
-            "${_explayer_file} is not listed in the source lists in CMakeLists.txt "
+            "${_exodus_player_file} is not listed in the source lists in CMakeLists.txt "
             "and will not be compiled")
     endif()
 endforeach()

@@ -2,8 +2,8 @@
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <!-- Tracker/module formats that shared-mime-info often does not define.
        Registering them lets the .desktop MimeType associations resolve. -->
-  <mime-type type="audio/x-explayer-module">
-    <comment>Tracker module audio (exPlayer)</comment>
+  <mime-type type="audio/x-exodus-player-module">
+    <comment>Tracker module audio (exodus Player)</comment>
     <glob pattern="*.mod"/>
     <glob pattern="*.xm"/>
     <glob pattern="*.it"/>
