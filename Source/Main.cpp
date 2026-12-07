@@ -3,14 +3,14 @@
 #include "Util/AppLogger.h"
 
 #ifndef JUCE_APPLICATION_NAME_STRING
-#define JUCE_APPLICATION_NAME_STRING "exPlayer"
+#define JUCE_APPLICATION_NAME_STRING "exodus Player"
 #endif
 
 #ifndef JUCE_APPLICATION_VERSION_STRING
 #define JUCE_APPLICATION_VERSION_STRING "0.1.0"
 #endif
 
-class ExPlayerApplication : public juce::JUCEApplication
+class ExodusPlayerApplication : public juce::JUCEApplication
 {
 public:
     const juce::String getApplicationName() override       { return JUCE_APPLICATION_NAME_STRING; }
@@ -166,7 +166,7 @@ private:
     // object owns its own lifetime and deletes itself once the peer disconnects.
     struct IncomingConnection final : public juce::InterprocessConnection
     {
-        explicit IncomingConnection (ExPlayerApplication& ownerApp) : app (ownerApp) {}
+        explicit IncomingConnection (ExodusPlayerApplication& ownerApp) : app (ownerApp) {}
 
         void connectionMade() override {}
 
@@ -181,19 +181,19 @@ private:
             app.handleIncomingCommandLine (message.toString());
         }
 
-        ExPlayerApplication& app;
+        ExodusPlayerApplication& app;
     };
 
     struct SingleInstanceServer final : public juce::InterprocessConnectionServer
     {
-        explicit SingleInstanceServer (ExPlayerApplication& ownerApp) : app (ownerApp) {}
+        explicit SingleInstanceServer (ExodusPlayerApplication& ownerApp) : app (ownerApp) {}
 
         juce::InterprocessConnection* createConnectionObject() override
         {
             return new IncomingConnection (app);
         }
 
-        ExPlayerApplication& app;
+        ExodusPlayerApplication& app;
     };
 
     void startSingleInstanceServer()
@@ -238,4 +238,4 @@ private:
     std::unique_ptr<MainWindow> mainWindow;
 };
 
-START_JUCE_APPLICATION (ExPlayerApplication)
+START_JUCE_APPLICATION (ExodusPlayerApplication)

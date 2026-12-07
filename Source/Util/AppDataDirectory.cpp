@@ -5,11 +5,21 @@ juce::File getAppDataDirectory()
     static const juce::File dir = []
     {
         const auto base = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory);
-        const auto current = base.getChildFile ("exPlayer");
-        const auto legacy = base.getChildFile ("SoundPlayer2");
+        const auto current = base.getChildFile ("exodus-player");
 
-        if (! current.exists() && legacy.isDirectory())
-            legacy.copyDirectoryTo (current);
+        // Earlier names, newest first: the first one that exists is copied.
+        if (! current.exists())
+        {
+            for (const auto* legacyName : { "exPlayer", "SoundPlayer2" })
+            {
+                const auto legacy = base.getChildFile (legacyName);
+                if (legacy.isDirectory())
+                {
+                    legacy.copyDirectoryTo (current);
+                    break;
+                }
+            }
+        }
 
         return current;
     }();

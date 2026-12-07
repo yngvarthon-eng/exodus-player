@@ -14,7 +14,7 @@ juce::File AppLogger::getDefaultLogFile()
 {
     return getAppDataDirectory()
                .getChildFile("logs")
-               .getChildFile("explayer.log");
+               .getChildFile("exodus-player.log");
 }
 
 void AppLogger::logMessage(const juce::String& message)
